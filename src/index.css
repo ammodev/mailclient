@@ -1,0 +1,381 @@
+/*
+ * Surf Mail uses the Workbench design of the NexoBuilder (SLNE-Development / Kyloschmeilo): a dense desktop tool with
+ * hairline 1px lines, small radii and shadows only on overlays.
+ *
+ * Colour comes in five themes (`data-color-theme` on <html>: deepslate, amethyst, copper, prismarine, crimson), each
+ * with a light and a dark variant (`.dark` on <html>). Deepslate is the fallback without the attribute. Components use
+ * the semantic tokens (`--canvas`, `--surface`, `--text`, `--accent`, …); the shadcn names (`--background`,
+ * `--primary`, `--border`, …) are aliases of them.
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+@custom-variant data-horizontal (&[data-orientation='horizontal']);
+@custom-variant data-vertical (&[data-orientation='vertical']);
+
+/* ---- Shape and size: the same in every theme ---- */
+:root {
+  --radius: 6px;
+  --radius-control: 4px;
+  --radius-panel: 6px;
+  --radius-overlay: 8px;
+
+  --control-height: 30px;
+  --tree-row-height: 28px;
+}
+
+/* ---- Light, shared by every theme ---- */
+:root,
+[data-color-theme] {
+  --success: #1f8550;
+  --warning: #9a6a00;
+  --danger: #c23b33;
+  --star: #b7860b;
+
+  --success-contrast: #ffffff;
+  --warning-contrast: #ffffff;
+  --danger-contrast: #ffffff;
+
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --scrim: color-mix(in srgb, #000000 35%, transparent);
+  --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.18), 0 0 0 1px var(--line);
+}
+
+/* ---- Dark, shared by every theme ---- */
+.dark,
+.dark [data-color-theme] {
+  --success: #4cbb7f;
+  --warning: #e0a83a;
+  --danger: #e5675e;
+  --star: #e3b341;
+
+  --success-contrast: #04140b;
+  --warning-contrast: #1a1200;
+  --danger-contrast: #1a0604;
+
+  --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent);
+  --scrim: color-mix(in srgb, #000000 55%, transparent);
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.45), 0 0 0 1px var(--line);
+}
+
+/* ---- The five palettes ---- */
+:root,
+[data-color-theme='deepslate'] {
+  --canvas: #e4e7eb;
+  --surface: #ffffff;
+  --surface-raised: #f5f7fa;
+  --surface-sunken: #eff1f4;
+  --line: #c6ccd4;
+  --text: #17202b;
+  --text-muted: #546070;
+  --accent: #1d6aa3;
+  --accent-contrast: #ffffff;
+}
+.dark,
+.dark[data-color-theme='deepslate'],
+.dark [data-color-theme='deepslate'],
+[data-color-theme='deepslate'] .dark {
+  --canvas: #0c0f13;
+  --surface: #1e2329;
+  --surface-raised: #272e36;
+  --surface-sunken: #0b0e12;
+  --line: #353e48;
+  --text: #e3e8ee;
+  --text-muted: #8f9cac;
+  --accent: #58a6dc;
+  --accent-contrast: #06141f;
+}
+
+[data-color-theme='amethyst'] {
+  --canvas: #e9e6ee;
+  --surface: #ffffff;
+  --surface-raised: #f8f6fb;
+  --surface-sunken: #f2eff6;
+  --line: #cfc7db;
+  --text: #211a2c;
+  --text-muted: #635875;
+  --accent: #7144c6;
+  --accent-contrast: #ffffff;
+}
+.dark[data-color-theme='amethyst'],
+.dark [data-color-theme='amethyst'],
+[data-color-theme='amethyst'] .dark {
+  --canvas: #100d15;
+  --surface: #231f2b;
+  --surface-raised: #2e2738;
+  --surface-sunken: #0f0c14;
+  --line: #40364e;
+  --text: #ece6f5;
+  --text-muted: #a398b7;
+  --accent: #b48ef2;
+  --accent-contrast: #1a0f2c;
+}
+
+[data-color-theme='copper'] {
+  --canvas: #e4e3e0;
+  --surface: #ffffff;
+  --surface-raised: #f6f5f3;
+  --surface-sunken: #f1efec;
+  --line: #cdc8c2;
+  --text: #231d18;
+  --text-muted: #665b50;
+  --accent: #a95a26;
+  --accent-contrast: #ffffff;
+}
+.dark[data-color-theme='copper'],
+.dark [data-color-theme='copper'],
+[data-color-theme='copper'] .dark {
+  --canvas: #0f0e0d;
+  --surface: #23201e;
+  --surface-raised: #2e2926;
+  --surface-sunken: #0f0d0c;
+  --line: #413b36;
+  --text: #eee8e1;
+  --text-muted: #aba092;
+  --accent: #dc8c55;
+  --accent-contrast: #25120a;
+}
+
+[data-color-theme='prismarine'] {
+  --canvas: #e2e8e7;
+  --surface: #ffffff;
+  --surface-raised: #f4f8f7;
+  --surface-sunken: #eef2f1;
+  --line: #c2cfcc;
+  --text: #14211f;
+  --text-muted: #506662;
+  --accent: #137a6c;
+  --accent-contrast: #ffffff;
+}
+.dark[data-color-theme='prismarine'],
+.dark [data-color-theme='prismarine'],
+[data-color-theme='prismarine'] .dark {
+  --canvas: #0a1110;
+  --surface: #1b2524;
+  --surface-raised: #232f2d;
+  --surface-sunken: #09100f;
+  --line: #324240;
+  --text: #e1ece9;
+  --text-muted: #8fa9a4;
+  --accent: #4cc2b0;
+  --accent-contrast: #04201b;
+}
+
+[data-color-theme='crimson'] {
+  --canvas: #e9e4e4;
+  --surface: #ffffff;
+  --surface-raised: #f8f4f4;
+  --surface-sunken: #f3eeee;
+  --line: #d3c6c7;
+  --text: #261719;
+  --text-muted: #6e5256;
+  --accent: #b3263c;
+  --accent-contrast: #ffffff;
+  --danger: #b4521a;
+}
+.dark[data-color-theme='crimson'],
+.dark [data-color-theme='crimson'],
+[data-color-theme='crimson'] .dark {
+  --canvas: #100c0d;
+  --surface: #241d1f;
+  --surface-raised: #302527;
+  --surface-sunken: #100b0c;
+  --line: #463538;
+  --text: #f0e5e6;
+  --text-muted: #b19296;
+  --accent: #e75c70;
+  --accent-contrast: #2a0910;
+  --danger: #f08a4b;
+}
+
+/* ---- Derived tokens and shadcn aliases ---- */
+:root,
+[data-color-theme],
+.dark {
+  --line-strong: color-mix(in oklab, var(--line), var(--text) 18%);
+  --text-faint: color-mix(in oklab, var(--text-muted), var(--surface) 30%);
+
+  --background: var(--canvas);
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-contrast);
+  --secondary: color-mix(in oklab, var(--canvas), var(--text) 5%);
+  --secondary-foreground: var(--text);
+  --muted: color-mix(in oklab, var(--canvas), var(--text) 5%);
+  --muted-foreground: var(--text-muted);
+  --accent-foreground: var(--text);
+  --destructive: var(--danger);
+  --destructive-foreground: var(--danger-contrast);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--accent);
+
+  --chart-1: var(--accent);
+  --chart-2: var(--success);
+  --chart-3: var(--warning);
+  --chart-4: var(--danger);
+  --chart-5: var(--text-muted);
+
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--accent);
+  --sidebar-primary-foreground: var(--accent-contrast);
+  --sidebar-accent: var(--accent-soft);
+  --sidebar-accent-foreground: var(--text);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--accent);
+}
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-heading: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+  --font-brand: 'Chakra Petch', 'IBM Plex Sans', sans-serif;
+
+  --text-micro: 11px;
+  --text-micro--line-height: 14px;
+  --text-meta: 12px;
+  --text-meta--line-height: 16px;
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+  --text-body: 13px;
+  --text-body--line-height: 18px;
+  --text-title: 15px;
+  --text-title--line-height: 20px;
+  --text-page: 18px;
+  --text-page--line-height: 24px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-faint: var(--text-faint);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-success: var(--success);
+  --color-success-contrast: var(--success-contrast);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-danger-contrast: var(--danger-contrast);
+  --color-star: var(--star);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent-soft);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-scrim: var(--scrim);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: 2px;
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-panel);
+  --radius-2xl: var(--radius-overlay);
+  --radius-3xl: var(--radius-overlay);
+  --radius-4xl: 9999px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  html,
+  body,
+  #root {
+    @apply h-full;
+  }
+  body {
+    @apply bg-background font-sans text-body text-foreground antialiased;
+    overflow: hidden;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading font-semibold;
+  }
+  ::selection {
+    @apply bg-accent-soft text-foreground;
+  }
+  :is(
+    button,
+    a[href],
+    summary,
+    select,
+    label[for],
+    input:is([type='checkbox'], [type='radio'], [type='color'], [type='file']),
+    [role='button'],
+    [role='checkbox'],
+    [role='radio'],
+    [role='switch'],
+    [role='tab'],
+    [role='option'],
+    [role='menuitem'],
+    [role='menuitemcheckbox'],
+    [role='menuitemradio'],
+    [role='combobox']
+  ):not(:disabled, [aria-disabled='true'], [data-disabled]) {
+    cursor: pointer;
+  }
+  .lucide {
+    stroke-width: 1.5;
+  }
+  ::-webkit-scrollbar {
+    @apply size-2.5;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full border-2 border-solid border-transparent bg-border bg-clip-padding hover:bg-input;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
