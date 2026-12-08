@@ -147,11 +147,29 @@ fn account_from_row(row: &Row) -> rusqlite::Result<Account> {
         color: row.get(11)?,
         signature: row.get(12)?,
         sort: row.get(13)?,
+        notify: row.get(14)?,
     })
 }
 
 const ACCOUNT_COLUMNS: &str = "id, name, email, kind, imap_host, imap_port, imap_security, smtp_host, smtp_port, \
-     smtp_security, username, color, signature, sort";
+     smtp_security, username, color, signature, sort, notify";
+
+/// Columns added after the first release: (table, column, definition). Applied once, when missing.
+const MIGRATIONS: &[(&str, &str, &str)] = &[("accounts", "notify", "INTEGER NOT NULL DEFAULT 1")];
+
+fn migrate(conn: &Connection) -> rusqlite::Result<()> {
+    for (table, column, definition) in MIGRATIONS {
+        let exists: bool = conn.query_row(
+            &format!("SELECT COUNT(*) > 0 FROM pragma_table_info('{table}') WHERE name = ?1"),
+            [column],
+            |r| r.get(0),
+        )?;
+        if !exists {
+            conn.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {column} {definition}"))?;
+        }
+    }
+    Ok(())
+}
 
 fn folder_from_row(row: &Row) -> rusqlite::Result<Folder> {
     Ok(Folder {
@@ -175,6 +193,7 @@ impl Db {
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
         conn.execute_batch(SCHEMA)?;
+        migrate(&conn)?;
         Ok(Db { conn: Mutex::new(conn) })
     }
 
@@ -224,8 +243,8 @@ impl Db {
 
     pub fn upsert_account(&self, a: &Account) -> Result<()> {
         self.lock().execute(
-            "INSERT INTO accounts(id, name, email, kind, imap_host, imap_port, imap_security, smtp_host, smtp_port, smtp_security, username, color, signature, sort)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+            "INSERT INTO accounts(id, name, email, kind, imap_host, imap_port, imap_security, smtp_host, smtp_port, smtp_security, username, color, signature, sort, notify)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
              ON CONFLICT(id) DO UPDATE SET name = excluded.name, email = excluded.email, imap_host = excluded.imap_host,
                imap_port = excluded.imap_port, imap_security = excluded.imap_security, smtp_host = excluded.smtp_host,
                smtp_port = excluded.smtp_port, smtp_security = excluded.smtp_security, username = excluded.username,
@@ -244,7 +263,8 @@ impl Db {
                 a.username,
                 a.color,
                 a.signature,
-                a.sort
+                a.sort,
+                a.notify
             ],
         )?;
         Ok(())
@@ -255,6 +275,11 @@ impl Db {
             "UPDATE accounts SET name = ?2, color = ?3, signature = ?4 WHERE id = ?1",
             params![id, patch.name, patch.color, patch.signature],
         )?;
+        Ok(())
+    }
+
+    pub fn set_account_notify(&self, id: &str, notify: bool) -> Result<()> {
+        self.lock().execute("UPDATE accounts SET notify = ?2 WHERE id = ?1", params![id, notify])?;
         Ok(())
     }
 
@@ -634,5 +659,28 @@ impl Db {
             )?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn migration_adds_notify_once_and_defaults_to_on() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(SCHEMA).unwrap();
+        conn.execute(
+            "INSERT INTO accounts(id, name, email, kind, imap_host, imap_port, imap_security, smtp_host, smtp_port, smtp_security, username, color)
+             VALUES ('a', 'A', 'a@x', 'imap', 'h', 993, 'tls', 'h', 465, 'tls', 'a', '#fff')",
+            [],
+        )
+        .unwrap();
+        migrate(&conn).unwrap();
+        migrate(&conn).unwrap();
+        let db = Db { conn: Mutex::new(conn) };
+        assert!(db.account("a").unwrap().notify);
+        db.set_account_notify("a", false).unwrap();
+        assert!(!db.account("a").unwrap().notify);
     }
 }

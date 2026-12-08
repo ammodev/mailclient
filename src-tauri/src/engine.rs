@@ -277,7 +277,8 @@ impl Engine {
     }
 
     fn notify_arrivals(&self, account: &Account, arrived: &[imap::Arrived]) {
-        if self.db.setting("notifications").ok().flatten().as_deref() == Some("false") {
+        // The global switch mutes everything; otherwise each account decides for itself.
+        if self.db.setting("notifications").ok().flatten().as_deref() == Some("false") || !account.notify {
             return;
         }
         let (title, body) = if arrived.len() == 1 {
@@ -629,6 +630,7 @@ impl Engine {
                 Some(a) => a.sort,
                 None => self.db.next_account_sort()?,
             },
+            notify: existing.as_ref().is_none_or(|a| a.notify),
         };
         let password = match password.filter(|p| !p.is_empty()) {
             Some(p) => p,
@@ -673,6 +675,7 @@ impl Engine {
                 color,
                 signature: String::new(),
                 sort: self.db.next_account_sort()?,
+                notify: true,
             },
         };
         secrets::store(&account.id, &authorized.refresh_token)?;

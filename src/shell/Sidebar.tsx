@@ -8,6 +8,8 @@ import {
   Archive,
   ArrowDown,
   ArrowUp,
+  Bell,
+  BellOff,
   ChevronDown,
   ChevronRight,
   File,
@@ -32,7 +34,7 @@ import { AccountDot, IconButton, SectionLabel, Tip } from "@/components/common";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { api, type Account, type Folder, type FolderRole, type MessageView } from "@/lib/api";
 import { ROLE_LABELS, ROLE_ORDER } from "@/lib/format";
-import { move, openAccountDialog, reorderAccount, setView, useMail } from "@/store/mail";
+import { move, openAccountDialog, reorderAccount, setAccountNotify, setView, useMail } from "@/store/mail";
 import { confirmDeleteAccount } from "@/shell/dialogs/confirm";
 
 export const DRAG_TYPE = "application/x-surfmail";
@@ -221,6 +223,9 @@ function AccountSection({
                 <span className="min-w-0 flex-1 truncate text-label font-semibold" title={account.email}>
                   {account.name || account.email}
                 </span>
+                {!account.notify && (
+                  <BellOff aria-label="Benachrichtigungen aus" className="size-3 shrink-0 text-text-faint" />
+                )}
                 {collapsed && unread > 0 && <span className="font-mono text-meta text-text-muted">{unread}</span>}
               </button>
               {status?.state === "syncing" && <Loader2 className="size-3.5 shrink-0 animate-spin text-text-muted" />}
@@ -238,6 +243,9 @@ function AccountSection({
           </ContextMenuItem>
           <ContextMenuItem onClick={() => openAccountDialog(account)}>
             <Pencil /> Konto bearbeiten
+          </ContextMenuItem>
+          <ContextMenuItem onClick={() => setAccountNotify(account.id, !account.notify)}>
+            {account.notify ? <BellOff /> : <Bell />} {account.notify ? "Benachrichtigungen aus" : "Benachrichtigungen an"}
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem disabled={index === 0} onClick={() => reorderAccount(account.id, index - 1)}>

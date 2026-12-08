@@ -97,6 +97,15 @@ export async function refreshAccounts() {
   set({ accounts, folders });
 }
 
+/** Turns new-mail notifications for one account on or off. */
+export function setAccountNotify(id: string, notify: boolean) {
+  set({ accounts: get().accounts.map((a) => (a.id === id ? { ...a, notify } : a)) });
+  api.setAccountNotify(id, notify).catch((e) => {
+    toast.error("Einstellung konnte nicht gespeichert werden", { description: errorText(e) });
+    void refreshAccounts();
+  });
+}
+
 /** Moves an account in the sidebar to `toIndex`; the list updates at once, the order is saved in the background. */
 export function reorderAccount(id: string, toIndex: number) {
   const accounts = [...get().accounts];

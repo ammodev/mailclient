@@ -49,6 +49,11 @@ pub fn update_account(engine: EngineState<'_>, id: String, patch: AccountPatch) 
 }
 
 #[tauri::command]
+pub fn set_account_notify(engine: EngineState<'_>, id: String, notify: bool) -> Result<()> {
+    engine.db.set_account_notify(&id, notify)
+}
+
+#[tauri::command]
 pub fn reorder_accounts(engine: EngineState<'_>, ids: Vec<String>) -> Result<()> {
     engine.db.reorder_accounts(&ids)
 }

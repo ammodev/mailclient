@@ -49,6 +49,7 @@ pub fn run() {
             commands::add_google_account,
             commands::update_account,
             commands::reorder_accounts,
+            commands::set_account_notify,
             commands::delete_account,
             commands::list_folders,
             commands::list_messages,

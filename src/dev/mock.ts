@@ -7,6 +7,8 @@ import type { Account, CalendarEvent, CalendarSub, Folder, MessageDetail, Messag
 
 const now = Math.floor(Date.now() / 1000);
 
+const settings: Record<string, string> = { googleClientId: "123.apps.googleusercontent.com" };
+
 const calendars: CalendarSub[] = [
   { id: "c1", name: "Dienstplan", url: "https://example.com/dienst.ics", color: "#e5675e", enabled: true, sort: 0, fetchedAt: now - 600, error: null },
   { id: "c2", name: "Privat", url: "https://example.com/privat.ics", color: "#4cbb7f", enabled: true, sort: 1, fetchedAt: now - 900, error: null },
@@ -42,12 +44,12 @@ const accounts: Account[] = [
   {
     id: "a1", name: "Max Mustermann", email: "max.mustermann@gmail.com", kind: "gmail",
     imapHost: "imap.gmail.com", imapPort: 993, imapSecurity: "tls", smtpHost: "smtp.gmail.com", smtpPort: 465, smtpSecurity: "tls",
-    username: "max.mustermann@gmail.com", color: "#58a6dc", signature: "Viele Grüße\nMax", sort: 0,
+    username: "max.mustermann@gmail.com", color: "#58a6dc", signature: "Viele Grüße\nMax", sort: 0, notify: true,
   },
   {
     id: "a2", name: "Max (Arbeit)", email: "max@beispiel-firma.de", kind: "imap",
     imapHost: "ssl0.ovh.net", imapPort: 993, imapSecurity: "tls", smtpHost: "ssl0.ovh.net", smtpPort: 465, smtpSecurity: "tls",
-    username: "max@beispiel-firma.de", color: "#4cbb7f", signature: "", sort: 1,
+    username: "max@beispiel-firma.de", color: "#4cbb7f", signature: "", sort: 1, notify: false,
   },
 ];
 
@@ -125,11 +127,19 @@ export function installMock() {
       const args = (payload ?? {}) as Record<string, unknown>;
       switch (cmd) {
         case "get_settings":
-          return { googleClientId: "123.apps.googleusercontent.com" };
+          return { ...settings };
+        case "set_setting":
+          settings[args.key as string] = args.value as string;
+          return null;
         case "list_accounts":
           return accounts;
         case "list_folders":
           return folders;
+        case "set_account_notify": {
+          const account = accounts.find((a) => a.id === args.id);
+          if (account) account.notify = args.notify as boolean;
+          return null;
+        }
         case "reorder_accounts": {
           const ids = args.ids as string[];
           accounts.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));

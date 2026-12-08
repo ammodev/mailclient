@@ -58,6 +58,8 @@ pub struct Account {
     pub color: String,
     pub signature: String,
     pub sort: i64,
+    /// Desktop notifications for new mail in this account's inbox.
+    pub notify: bool,
 }
 
 /// What the "add/edit IMAP account" form sends.

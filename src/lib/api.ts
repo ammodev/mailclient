@@ -19,6 +19,8 @@ export interface Account {
   color: string;
   signature: string;
   sort: number;
+  /** Desktop notifications for new mail in this account's inbox. */
+  notify: boolean;
 }
 
 export interface ImapAccountInput {
@@ -129,6 +131,7 @@ export const api = {
     invoke<void>("update_account", { id, patch }),
   deleteAccount: (id: string) => invoke<void>("delete_account", { id }),
   reorderAccounts: (ids: string[]) => invoke<void>("reorder_accounts", { ids }),
+  setAccountNotify: (id: string, notify: boolean) => invoke<void>("set_account_notify", { id, notify }),
 
   listFolders: () => invoke<Folder[]>("list_folders"),
   listMessages: (view: MessageView, offset: number, limit: number) =>

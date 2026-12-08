@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { Check, Laptop, Loader2, Moon, Pencil, Plus, RefreshCw, Sun, Trash2 } from "lucide-react";
+import { Bell, BellOff, Check, Laptop, Loader2, Moon, Pencil, Plus, RefreshCw, Sun, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AccountDot, IconButton, SectionLabel } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +15,7 @@ import { api, errorText } from "@/lib/api";
 import { COLOR_THEMES, applyColorTheme, storedColorTheme, type ColorTheme } from "@/lib/theme";
 import { FONT_SCALES, UI_SCALES, percent, setFontScale, setUiScale, useDisplayPreferences } from "@/lib/display";
 import { checkForUpdates } from "@/lib/updater";
-import { openAccountDialog, refreshSettings, useMail } from "@/store/mail";
+import { openAccountDialog, refreshSettings, setAccountNotify, useMail } from "@/store/mail";
 import { confirmDeleteAccount } from "./dialogs/confirm";
 
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
@@ -208,19 +208,50 @@ function Privacy() {
     await refreshSettings();
   };
   return (
-    <Section title="Datenschutz & Benachrichtigungen">
+    <Section title="Datenschutz">
       <ToggleRow
         title="Externe Bilder blockieren"
         description="Bilder von fremden Servern (oft Tracking-Pixel) werden erst nach einem Klick geladen."
         checked={settings.blockRemote !== "false"}
         onChange={(v) => void toggle("blockRemote", v)}
       />
+    </Section>
+  );
+}
+
+function Notifications() {
+  const settings = useMail((s) => s.settings);
+  const accounts = useMail((s) => s.accounts);
+  const enabled = settings.notifications !== "false";
+  return (
+    <Section title="Benachrichtigungen" description="Windows-Benachrichtigung für neue ungelesene Mails im Posteingang.">
       <ToggleRow
-        title="Benachrichtigungen bei neuen Mails"
-        description="Windows-Benachrichtigung für neue ungelesene Mails im Posteingang."
-        checked={settings.notifications !== "false"}
-        onChange={(v) => void toggle("notifications", v)}
+        title="Benachrichtigungen erlauben"
+        description="Hauptschalter: aus heißt keine Benachrichtigung, egal was bei den Konten eingestellt ist."
+        checked={enabled}
+        onChange={async (v) => {
+          await api.setSetting("notifications", String(v));
+          await refreshSettings();
+        }}
       />
+      {accounts.length > 0 && (
+        <div className={cn("flex flex-col gap-2", !enabled && "opacity-50")}>
+          <span className="text-label font-medium text-text">Pro Konto</span>
+          <div className="flex flex-col divide-y divide-line rounded-(--radius-control) border border-line">
+            {accounts.map((a) => (
+              <label key={a.id} className="flex items-center gap-3 px-3 py-2">
+                <AccountDot color={a.color} className="size-2.5" />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-label font-medium">{a.name || a.email}</span>
+                  <span className="truncate text-meta text-text-muted">{a.email}</span>
+                </span>
+                {a.notify ? <Bell className="size-3.5 text-text-muted" /> : <BellOff className="size-3.5 text-text-muted" />}
+                <Switch checked={a.notify} disabled={!enabled} onCheckedChange={(v) => setAccountNotify(a.id, v)} aria-label={`Benachrichtigungen für ${a.email}`} />
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
     </Section>
   );
 }
@@ -323,6 +354,7 @@ export function SettingsPage() {
           <Scaling />
           <Accounts />
           <GoogleClient />
+          <Notifications />
           <Privacy />
           <Updates />
         </div>
