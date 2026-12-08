@@ -93,6 +93,17 @@ CREATE TABLE IF NOT EXISTS messages (
   raw BLOB,
   UNIQUE(folder_id, uid)
 );
+CREATE TABLE IF NOT EXISTS calendars (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  url TEXT NOT NULL,
+  color TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  sort INTEGER NOT NULL DEFAULT 0,
+  ics TEXT,
+  fetched_at INTEGER,
+  error TEXT
+);
 CREATE INDEX IF NOT EXISTS messages_folder_date ON messages(folder_id, date DESC);
 CREATE INDEX IF NOT EXISTS messages_date ON messages(date DESC);
 "#;
@@ -247,6 +258,17 @@ impl Db {
         Ok(())
     }
 
+    /// Stores the sidebar order: each id gets its position in `ids` as sort key.
+    pub fn reorder_accounts(&self, ids: &[String]) -> Result<()> {
+        let mut conn = self.lock();
+        let tx = conn.transaction()?;
+        for (index, id) in ids.iter().enumerate() {
+            tx.execute("UPDATE accounts SET sort = ?2 WHERE id = ?1", params![id, index as i64])?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
     pub fn next_account_sort(&self) -> Result<i64> {
         let conn = self.lock();
         Ok(conn.query_row("SELECT COALESCE(MAX(sort), -1) + 1 FROM accounts", [], |r| r.get(0))?)
@@ -254,6 +276,69 @@ impl Db {
 
     pub fn delete_account(&self, id: &str) -> Result<()> {
         self.lock().execute("DELETE FROM accounts WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    // ---- calendar subscriptions ----
+
+    pub fn calendars(&self) -> Result<Vec<CalendarSub>> {
+        let conn = self.lock();
+        let mut stmt = conn.prepare(
+            "SELECT id, name, url, color, enabled, sort, fetched_at, error FROM calendars ORDER BY sort, name",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(CalendarSub {
+                id: r.get(0)?,
+                name: r.get(1)?,
+                url: r.get(2)?,
+                color: r.get(3)?,
+                enabled: r.get(4)?,
+                sort: r.get(5)?,
+                fetched_at: r.get(6)?,
+                error: r.get(7)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn insert_calendar(&self, sub: &CalendarSub, ics: &str) -> Result<()> {
+        let conn = self.lock();
+        let sort: i64 = conn.query_row("SELECT COALESCE(MAX(sort), -1) + 1 FROM calendars", [], |r| r.get(0))?;
+        conn.execute(
+            "INSERT INTO calendars(id, name, url, color, enabled, sort, ics, fetched_at, error) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL)",
+            params![sub.id, sub.name, sub.url, sub.color, sub.enabled, sort, ics, sub.fetched_at],
+        )?;
+        Ok(())
+    }
+
+    pub fn patch_calendar(&self, id: &str, patch: &CalendarPatch) -> Result<()> {
+        self.lock().execute(
+            "UPDATE calendars SET name = ?2, url = ?3, color = ?4, enabled = ?5 WHERE id = ?1",
+            params![id, patch.name, patch.url, patch.color, patch.enabled],
+        )?;
+        Ok(())
+    }
+
+    pub fn calendar_ics(&self, id: &str) -> Result<Option<String>> {
+        let conn = self.lock();
+        Ok(conn.query_row("SELECT ics FROM calendars WHERE id = ?1", [id], |r| r.get(0)).optional()?.flatten())
+    }
+
+    pub fn store_calendar_fetch(&self, id: &str, ics: &str, fetched_at: i64) -> Result<()> {
+        self.lock().execute(
+            "UPDATE calendars SET ics = ?2, fetched_at = ?3, error = NULL WHERE id = ?1",
+            params![id, ics, fetched_at],
+        )?;
+        Ok(())
+    }
+
+    pub fn store_calendar_error(&self, id: &str, error: &str) -> Result<()> {
+        self.lock().execute("UPDATE calendars SET error = ?2 WHERE id = ?1", params![id, error])?;
+        Ok(())
+    }
+
+    pub fn delete_calendar(&self, id: &str) -> Result<()> {
+        self.lock().execute("DELETE FROM calendars WHERE id = ?1", [id])?;
         Ok(())
     }
 

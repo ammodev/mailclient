@@ -1,9 +1,10 @@
 /** Ctrl+K: jump to any folder, run an action or search all mail. */
 import { useState } from "react";
-import { Folder as FolderIcon, Inbox, MailOpen, PenSquare, Plus, RefreshCw, Search, Settings, Star } from "lucide-react";
+import { CalendarDays, CalendarPlus, Folder as FolderIcon, Inbox, MailOpen, PenSquare, Plus, RefreshCw, Search, Settings, Star } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 import { AccountDot } from "@/components/common";
 import { ROLE_LABELS, ROLE_ORDER } from "@/lib/format";
+import { openCalendarDialog } from "@/store/calendar";
 import { openAccountDialog, openCompose, setPage, setPaletteOpen, setSearch, setView, syncAll, useMail } from "@/store/mail";
 
 export function CommandPalette() {
@@ -47,6 +48,12 @@ export function CommandPalette() {
           </CommandItem>
           <CommandItem onSelect={() => run(() => openAccountDialog(null))}>
             <Plus /> Konto hinzufügen
+          </CommandItem>
+          <CommandItem onSelect={() => run(() => setPage("calendar"))}>
+            <CalendarDays /> Kalender
+          </CommandItem>
+          <CommandItem onSelect={() => run(() => openCalendarDialog(null))}>
+            <CalendarPlus /> Kalender abonnieren
           </CommandItem>
           <CommandItem onSelect={() => run(() => setPage("settings"))}>
             <Settings /> Einstellungen

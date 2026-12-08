@@ -10,7 +10,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import type { SyncStatus } from "@/lib/api";
 import { checkForUpdates } from "@/lib/updater";
 import { init, refreshAccounts, refreshFolders, refreshMessages, setSyncStatus, useMail } from "@/store/mail";
+import { loadCalendars } from "@/store/calendar";
 import { ActivityBar } from "@/shell/ActivityBar";
+import { CalendarDialog } from "@/shell/calendar/CalendarDialog";
+import { CalendarPage } from "@/shell/calendar/CalendarPage";
 import { CommandPalette } from "@/shell/CommandPalette";
 import { MessageList } from "@/shell/MessageList";
 import { ReadingPane } from "@/shell/ReadingPane";
@@ -37,6 +40,7 @@ function useBackendEvents() {
       listen("mail-changed", reload),
       listen<SyncStatus>("sync-status", (e) => setSyncStatus(e.payload)),
       listen("accounts-changed", () => void refreshAccounts()),
+      listen("calendars-changed", () => void loadCalendars()),
     ]);
     return () => {
       clearTimeout(timer);
@@ -56,6 +60,8 @@ function Workbench() {
           <MessageList />
           <ReadingPane />
         </>
+      ) : page === "calendar" ? (
+        <CalendarPage />
       ) : (
         <SettingsPage />
       )}
@@ -91,6 +97,7 @@ export default function App() {
       <CommandPalette />
       <ComposeDialog />
       <AccountDialog />
+      <CalendarDialog />
       <ConfirmHost />
       <Toaster position="bottom-right" closeButton />
     </TooltipProvider>

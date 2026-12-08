@@ -6,6 +6,8 @@ import { useMemo, useState, type DragEvent, type ReactNode } from "react";
 import {
   AlertTriangle,
   Archive,
+  ArrowDown,
+  ArrowUp,
   ChevronDown,
   ChevronRight,
   File,
@@ -30,7 +32,7 @@ import { AccountDot, IconButton, SectionLabel, Tip } from "@/components/common";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { api, type Account, type Folder, type FolderRole, type MessageView } from "@/lib/api";
 import { ROLE_LABELS, ROLE_ORDER } from "@/lib/format";
-import { move, openAccountDialog, setView, useMail } from "@/store/mail";
+import { move, openAccountDialog, reorderAccount, setView, useMail } from "@/store/mail";
 import { confirmDeleteAccount } from "@/shell/dialogs/confirm";
 
 export const DRAG_TYPE = "application/x-surfmail";
@@ -140,8 +142,27 @@ function arrange(folders: Folder[]): { folder: Folder; depth: number }[] {
 
 const COLLAPSED_KEY = "surfmail.collapsedAccounts";
 
-function AccountSection({ account, folders, collapsed, onToggle }: { account: Account; folders: Folder[]; collapsed: boolean; onToggle: () => void }) {
+/** Drag type for reordering accounts; distinct from DRAG_TYPE so folders ignore it and vice versa. */
+const ACCOUNT_DRAG_TYPE = "application/x-surfmail-account";
+
+function AccountSection({
+  account,
+  index,
+  count,
+  folders,
+  collapsed,
+  onToggle,
+}: {
+  account: Account;
+  index: number;
+  count: number;
+  folders: Folder[];
+  collapsed: boolean;
+  onToggle: () => void;
+}) {
   const view = useMail((s) => s.view);
+  const [dropAt, setDropAt] = useState<"before" | "after" | null>(null);
+  const [dragging, setDragging] = useState(false);
   const status = useMail((s) => s.sync[account.id]);
   const rows = useMemo(() => arrange(folders), [folders]);
   const unread = folders.find((f) => f.role === "inbox")?.unread ?? 0;
@@ -151,12 +172,49 @@ function AccountSection({ account, folders, collapsed, onToggle }: { account: Ac
     void move(ids, folder);
   };
 
+  const isAccountDrag = (e: DragEvent) => e.dataTransfer.types.includes(ACCOUNT_DRAG_TYPE);
+
   return (
-    <div className="mt-1">
+    <div
+      className={cn("relative mt-1", dragging && "opacity-50")}
+      onDragOver={(e) => {
+        if (!isAccountDrag(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        const box = e.currentTarget.getBoundingClientRect();
+        setDropAt(e.clientY < box.top + Math.min(box.height / 2, 32) ? "before" : "after");
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropAt(null);
+      }}
+      onDrop={(e) => {
+        const target = dropAt;
+        setDropAt(null);
+        if (!isAccountDrag(e) || !target) return;
+        e.preventDefault();
+        reorderAccount(e.dataTransfer.getData(ACCOUNT_DRAG_TYPE), target === "before" ? index : index + 1);
+      }}
+    >
+      {dropAt && (
+        <span
+          aria-hidden="true"
+          className={cn("pointer-events-none absolute inset-x-2 z-10 h-0.5 rounded-full bg-primary", dropAt === "before" ? "-top-0.5" : "-bottom-0.5")}
+        />
+      )}
       <ContextMenu>
         <ContextMenuTrigger
           render={
-            <div className="group flex h-8 items-center gap-1.5 pr-1 pl-1.5 hover:bg-muted">
+            <div
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData(ACCOUNT_DRAG_TYPE, account.id);
+                e.dataTransfer.effectAllowed = "move";
+                setDragging(true);
+              }}
+              onDragEnd={() => setDragging(false)}
+              title="Ziehen zum Sortieren"
+              className="group flex h-8 cursor-grab items-center gap-1.5 pr-1 pl-1.5 hover:bg-muted active:cursor-grabbing"
+            >
               <button type="button" onClick={onToggle} className="flex min-w-0 flex-1 items-center gap-1.5 text-left outline-none">
                 {collapsed ? <ChevronRight className="size-3.5 text-text-muted" /> : <ChevronDown className="size-3.5 text-text-muted" />}
                 <AccountDot color={account.color} />
@@ -180,6 +238,13 @@ function AccountSection({ account, folders, collapsed, onToggle }: { account: Ac
           </ContextMenuItem>
           <ContextMenuItem onClick={() => openAccountDialog(account)}>
             <Pencil /> Konto bearbeiten
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+          <ContextMenuItem disabled={index === 0} onClick={() => reorderAccount(account.id, index - 1)}>
+            <ArrowUp /> Nach oben
+          </ContextMenuItem>
+          <ContextMenuItem disabled={index === count - 1} onClick={() => reorderAccount(account.id, index + 2)}>
+            <ArrowDown /> Nach unten
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem variant="destructive" onClick={() => confirmDeleteAccount(account)}>
@@ -257,10 +322,12 @@ export function Sidebar() {
             </button>
           </div>
         )}
-        {accounts.map((account) => (
+        {accounts.map((account, index) => (
           <AccountSection
             key={account.id}
             account={account}
+            index={index}
+            count={accounts.length}
             folders={folders.filter((f) => f.accountId === account.id)}
             collapsed={collapsed.includes(account.id)}
             onToggle={() => toggle(account.id)}

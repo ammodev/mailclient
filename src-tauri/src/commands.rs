@@ -6,7 +6,9 @@ use std::sync::Arc;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
+use crate::calendar::Calendars;
 use crate::engine::Engine;
+use crate::ics::Occurrence;
 use crate::error::{AppError, Result};
 use crate::models::*;
 
@@ -44,6 +46,11 @@ pub async fn add_google_account(engine: EngineState<'_>, color: String) -> Resul
 #[tauri::command]
 pub fn update_account(engine: EngineState<'_>, id: String, patch: AccountPatch) -> Result<()> {
     engine.db.patch_account(&id, &patch)
+}
+
+#[tauri::command]
+pub fn reorder_accounts(engine: EngineState<'_>, ids: Vec<String>) -> Result<()> {
+    engine.db.reorder_accounts(&ids)
 }
 
 #[tauri::command]
@@ -151,6 +158,46 @@ pub async fn attachment_files(app: AppHandle, engine: EngineState<'_>, id: i64, 
         paths.push(cache_attachment(&app, engine.inner(), id, index).await?.to_string_lossy().to_string());
     }
     Ok(paths)
+}
+
+// ---- calendar ----
+
+type CalendarState<'a> = State<'a, Arc<Calendars>>;
+
+fn instant(value: &str) -> Result<chrono::DateTime<chrono::Utc>> {
+    chrono::DateTime::parse_from_rfc3339(value)
+        .map(|d| d.with_timezone(&chrono::Utc))
+        .map_err(|_| AppError::msg(format!("Ungültiger Zeitpunkt: {value}")))
+}
+
+#[tauri::command]
+pub fn list_calendars(calendars: CalendarState<'_>) -> Result<Vec<CalendarSub>> {
+    calendars.list()
+}
+
+#[tauri::command]
+pub async fn add_calendar(calendars: CalendarState<'_>, url: String, name: String, color: String) -> Result<CalendarSub> {
+    calendars.add(&url, &name, &color).await
+}
+
+#[tauri::command]
+pub async fn update_calendar(calendars: CalendarState<'_>, id: String, patch: CalendarPatch) -> Result<()> {
+    calendars.update(&id, patch).await
+}
+
+#[tauri::command]
+pub fn delete_calendar(calendars: CalendarState<'_>, id: String) -> Result<()> {
+    calendars.delete(&id)
+}
+
+#[tauri::command]
+pub async fn refresh_calendars(calendars: CalendarState<'_>, id: Option<String>) -> Result<()> {
+    calendars.refresh(id.as_deref()).await
+}
+
+#[tauri::command]
+pub fn calendar_events(calendars: CalendarState<'_>, from: String, to: String) -> Result<Vec<Occurrence>> {
+    calendars.events(instant(&from)?, instant(&to)?)
 }
 
 #[tauri::command]

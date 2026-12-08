@@ -128,6 +128,7 @@ export const api = {
   updateAccount: (id: string, patch: { name: string; color: string; signature: string }) =>
     invoke<void>("update_account", { id, patch }),
   deleteAccount: (id: string) => invoke<void>("delete_account", { id }),
+  reorderAccounts: (ids: string[]) => invoke<void>("reorder_accounts", { ids }),
 
   listFolders: () => invoke<Folder[]>("list_folders"),
   listMessages: (view: MessageView, offset: number, limit: number) =>
@@ -149,7 +150,47 @@ export const api = {
   openAttachment: (id: number, index: number) => invoke<void>("open_attachment", { id, index }),
   attachmentFiles: (id: number, count: number) => invoke<string[]>("attachment_files", { id, count }),
   openExternal: (url: string) => invoke<void>("open_external", { url }),
+
+  listCalendars: () => invoke<CalendarSub[]>("list_calendars"),
+  addCalendar: (url: string, name: string, color: string) => invoke<CalendarSub>("add_calendar", { url, name, color }),
+  updateCalendar: (id: string, patch: CalendarPatch) => invoke<void>("update_calendar", { id, patch }),
+  deleteCalendar: (id: string) => invoke<void>("delete_calendar", { id }),
+  refreshCalendars: (id: string | null = null) => invoke<void>("refresh_calendars", { id }),
+  calendarEvents: (from: Date, to: Date) =>
+    invoke<CalendarEvent[]>("calendar_events", { from: from.toISOString(), to: to.toISOString() }),
 };
+
+/** A subscribed iCalendar feed. `fetchedAt`: last successful fetch in Unix seconds; `error`: last failure. */
+export interface CalendarSub {
+  id: string;
+  name: string;
+  url: string;
+  color: string;
+  enabled: boolean;
+  sort: number;
+  fetchedAt: number | null;
+  error: string | null;
+}
+
+export interface CalendarPatch {
+  name: string;
+  url: string;
+  color: string;
+  enabled: boolean;
+}
+
+/** One occurrence. Timed: RFC 3339 instants. All-day: `YYYY-MM-DD` dates, `end` exclusive. */
+export interface CalendarEvent {
+  id: string;
+  calendarId: string;
+  title: string;
+  location: string;
+  description: string;
+  url: string;
+  allDay: boolean;
+  start: string;
+  end: string;
+}
 
 /** Error text of a failed command (they reject with the message string). */
 export function errorText(error: unknown): string {

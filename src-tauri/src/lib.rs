@@ -1,7 +1,9 @@
+mod calendar;
 mod commands;
 mod db;
 mod engine;
 mod error;
+mod ics;
 mod imap;
 mod models;
 mod oauth;
@@ -32,6 +34,9 @@ pub fn run() {
             std::fs::create_dir_all(&dir)?;
             let db = db::Db::open(&dir.join("mail.db"))?;
             let engine = engine::Engine::new(db, app.handle().clone());
+            let calendars = calendar::Calendars::new(engine.db.clone(), app.handle().clone());
+            calendars.spawn_refresh_loop();
+            app.manage(calendars);
             app.manage(engine.clone());
             tauri::async_runtime::spawn(async move { engine.start_all().await });
             Ok(())
@@ -43,6 +48,7 @@ pub fn run() {
             commands::save_imap_account,
             commands::add_google_account,
             commands::update_account,
+            commands::reorder_accounts,
             commands::delete_account,
             commands::list_folders,
             commands::list_messages,
@@ -59,6 +65,12 @@ pub fn run() {
             commands::save_attachment,
             commands::open_attachment,
             commands::attachment_files,
+            commands::list_calendars,
+            commands::add_calendar,
+            commands::update_calendar,
+            commands::delete_calendar,
+            commands::refresh_calendars,
+            commands::calendar_events,
             commands::open_external,
         ])
         .run(tauri::generate_context!())

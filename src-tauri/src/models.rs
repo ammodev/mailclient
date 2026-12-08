@@ -78,6 +78,29 @@ pub struct ImapAccountInput {
     pub signature: String,
 }
 
+/// A subscribed iCalendar feed. `fetchedAt` is the last successful fetch (Unix seconds), `error` the last failure.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CalendarSub {
+    pub id: String,
+    pub name: String,
+    pub url: String,
+    pub color: String,
+    pub enabled: bool,
+    pub sort: i64,
+    pub fetched_at: Option<i64>,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CalendarPatch {
+    pub name: String,
+    pub url: String,
+    pub color: String,
+    pub enabled: bool,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AccountPatch {

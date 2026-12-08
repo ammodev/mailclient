@@ -18,7 +18,7 @@ import {
 
 const PAGE = 100;
 
-export type Page = "mail" | "settings";
+export type Page = "mail" | "calendar" | "settings";
 
 export interface ComposeState {
   /** Bumped on every open, so the dialog resets its fields. */
@@ -95,6 +95,21 @@ export async function init() {
 export async function refreshAccounts() {
   const [accounts, folders] = await Promise.all([api.listAccounts(), api.listFolders()]);
   set({ accounts, folders });
+}
+
+/** Moves an account in the sidebar to `toIndex`; the list updates at once, the order is saved in the background. */
+export function reorderAccount(id: string, toIndex: number) {
+  const accounts = [...get().accounts];
+  const from = accounts.findIndex((a) => a.id === id);
+  if (from < 0) return;
+  const [moved] = accounts.splice(from, 1);
+  accounts.splice(from < toIndex ? toIndex - 1 : toIndex, 0, moved);
+  if (accounts.every((a, i) => a.id === get().accounts[i].id)) return;
+  set({ accounts });
+  api.reorderAccounts(accounts.map((a) => a.id)).catch((e) => {
+    toast.error("Reihenfolge konnte nicht gespeichert werden", { description: errorText(e) });
+    void refreshAccounts();
+  });
 }
 
 export async function refreshFolders() {

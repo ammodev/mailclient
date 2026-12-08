@@ -9,7 +9,9 @@ Desktop-Mailclient für Windows, gebaut mit Tauri 2, React und shadcn/ui (Base U
 - Lesen (HTML bereinigt, externe Bilder blockiert bis zum Klick), Antworten, Allen antworten, Weiterleiten (mit Anhängen), Anhänge senden/öffnen/speichern
 - Archivieren, Löschen, Verschieben (auch per Drag & Drop auf einen Ordner), Markieren, Ungelesen
 - Lokale Suche, Befehlspalette (`Strg K`), Tastaturkürzel (`J`/`K`, `R`, `⇧R`, `F`, `E`, `Entf`, `S`, `U`, `/`, `F5`, `Strg N`)
-- Fünf Farbschemata (Deepslate, Amethyst, Copper, Prismarine, Crimson), hell und dunkel
+- **Kalender** aus abonnierten ICS-Adressen (https/webcal, nur lesend, alle 30 Minuten neu geladen): Monatsansicht und Terminliste, Wiederholungen, Zeitzonen und Ganztagstermine
+- Konten in der Seitenleiste per Drag & Drop sortieren
+- Fünf Farbschemata (Deepslate, Amethyst, Copper, Prismarine, Crimson), hell und dunkel, dazu GUI-Skalierung und Schriftgröße
 - Installer (NSIS, ohne Adminrechte) und Autoupdater über GitHub Releases
 
 Passwörter und Google-Refresh-Tokens liegen in der Windows-Anmeldeinformationsverwaltung, Mails als Cache in `%APPDATA%\dev.slne.surfmail\mail.db`.

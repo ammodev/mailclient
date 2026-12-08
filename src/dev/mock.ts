@@ -3,9 +3,40 @@
  * looked at and clicked through without real accounts. Never part of the desktop app.
  */
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import type { Account, Folder, MessageDetail, MessageSummary } from "@/lib/api";
+import type { Account, CalendarEvent, CalendarSub, Folder, MessageDetail, MessageSummary } from "@/lib/api";
 
 const now = Math.floor(Date.now() / 1000);
+
+const calendars: CalendarSub[] = [
+  { id: "c1", name: "Dienstplan", url: "https://example.com/dienst.ics", color: "#e5675e", enabled: true, sort: 0, fetchedAt: now - 600, error: null },
+  { id: "c2", name: "Privat", url: "https://example.com/privat.ics", color: "#4cbb7f", enabled: true, sort: 1, fetchedAt: now - 900, error: null },
+];
+
+/** Sample occurrences around today: day and night shifts, a weekly meeting and an all-day event. */
+function calendarEvents(): CalendarEvent[] {
+  const today = new Date();
+  const at = (dayOffset: number, h: number, m: number) =>
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() + dayOffset, h, m).toISOString();
+  const day = (dayOffset: number) => {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + dayOffset);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const out: CalendarEvent[] = [];
+  for (let i = -35; i < 70; i++) {
+    const kind = ((i % 7) + 7) % 7;
+    if (kind === 0 || kind === 1) {
+      out.push({ id: `d${i}`, calendarId: "c1", title: "RTW 4-1", location: "Wache 4", description: "Tagdienst\nMit: Beispiel, Erika", url: "", allDay: false, start: at(i, 7, 15), end: at(i, 19, 30) });
+    } else if (kind === 4) {
+      out.push({ id: `n${i}`, calendarId: "c1", title: "ATW 2-1", location: "Wache 2", description: "Nachtdienst", url: "", allDay: false, start: at(i, 19, 15), end: at(i + 1, 7, 30) });
+    }
+    if (kind === 3) {
+      out.push({ id: `w${i}`, calendarId: "c2", title: "Sport", location: "Halle", description: "", url: "https://example.com", allDay: false, start: at(i, 18, 0), end: at(i, 19, 30) });
+    }
+  }
+  out.push({ id: "urlaub", calendarId: "c2", title: "Urlaub", location: "", description: "", url: "", allDay: true, start: day(9), end: day(13) });
+  out.push({ id: "geb", calendarId: "c2", title: "Geburtstag Anna", location: "", description: "", url: "", allDay: true, start: day(2), end: day(3) });
+  return out.sort((a, b) => a.start.localeCompare(b.start));
+}
 
 const accounts: Account[] = [
   {
@@ -99,6 +130,11 @@ export function installMock() {
           return accounts;
         case "list_folders":
           return folders;
+        case "reorder_accounts": {
+          const ids = args.ids as string[];
+          accounts.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+          return null;
+        }
         case "list_messages": {
           const view = args.view as { kind: string; folderId?: number; which?: string };
           let list = messages;
@@ -115,6 +151,24 @@ export function installMock() {
           return detail(messages.find((m) => m.id === args.id)!);
         case "plugin:app|version":
           return "0.1.0";
+        case "list_calendars":
+          return calendars;
+        case "calendar_events": {
+          const from = new Date(args.from as string).getTime();
+          const to = new Date(args.to as string).getTime();
+          return calendarEvents().filter((e) => {
+            const s = new Date(e.start).getTime();
+            const end = new Date(e.end).getTime();
+            return s < to && end > from && calendars.find((c) => c.id === e.calendarId)?.enabled;
+          });
+        }
+        case "update_calendar": {
+          const c = calendars.find((x) => x.id === args.id);
+          if (c) Object.assign(c, args.patch);
+          return null;
+        }
+        case "refresh_calendars":
+          return null;
         default:
           return null;
       }

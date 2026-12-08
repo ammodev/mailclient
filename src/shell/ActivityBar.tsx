@@ -1,6 +1,6 @@
 /** The narrow rail on the left: mail, add account and settings. */
 import type { ReactNode } from "react";
-import { Mail, Plus, Settings } from "lucide-react";
+import { CalendarDays, Mail, Plus, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tip } from "@/components/common";
 import { openAccountDialog, setPage, useMail } from "@/store/mail";
@@ -60,6 +60,9 @@ export function ActivityBar() {
     <nav aria-label="Bereiche" className="flex w-11.5 shrink-0 flex-col items-center gap-1 border-r border-line bg-surface py-2">
       <RailButton label="Mail" hint="Postfächer und Nachrichten" active={page === "mail"} badge={unread} onClick={() => setPage("mail")}>
         <Mail />
+      </RailButton>
+      <RailButton label="Kalender" hint="Abonnierte ICS-Kalender" active={page === "calendar"} onClick={() => setPage("calendar")}>
+        <CalendarDays />
       </RailButton>
       <span className="flex-1" />
       <RailButton label="Konto hinzufügen" hint="Gmail oder IMAP (z. B. OVH)" onClick={() => openAccountDialog(null)}>
