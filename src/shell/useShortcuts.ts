@@ -1,6 +1,7 @@
 /** Keyboard shortcuts of the mail view. Single-letter keys are ignored while typing or with a dialog open. */
 import { useEffect } from "react";
 import { archive, openCompose, remove, setPaletteOpen, step, syncAll, toggleFlagged, toggleSeen, useMail } from "@/store/mail";
+import { stepUiScale } from "@/lib/display";
 import { replyTo } from "./actions";
 
 function isTyping(target: EventTarget | null): boolean {
@@ -22,6 +23,11 @@ export function useShortcuts() {
       if (ctrl && e.key.toLowerCase() === "n") {
         e.preventDefault();
         openCompose();
+        return;
+      }
+      if (ctrl && (e.key === "+" || e.key === "=" || e.key === "-" || e.key === "0")) {
+        e.preventDefault();
+        stepUiScale(e.key === "-" ? -1 : e.key === "0" ? 0 : 1);
         return;
       }
       if (e.key === "F5" || (ctrl && e.key.toLowerCase() === "r")) {

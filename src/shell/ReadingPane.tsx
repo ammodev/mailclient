@@ -38,14 +38,15 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, errorText, type Attachment, type MessageDetail } from "@/lib/api";
+import { useDisplayPreferences } from "@/lib/display";
 import { ROLE_LABELS, addrLabel, addrShort, fileSize, fullDate, initials } from "@/lib/format";
 import { allowRemote, archive, move, remove, toggleFlagged, toggleSeen, useMail } from "@/store/mail";
 import { moveTargets } from "./MessageList";
 import { replyTo } from "./actions";
 
-const FRAME_STYLE = `
+const frameStyle = (fontScale: number) => `
   html { color-scheme: light; overflow-y: hidden; }
-  body { margin: 0; padding: 20px 24px; font: 14px/1.5 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; color: #17202b;
+  body { margin: 0; padding: 20px 24px; font: ${14 * fontScale}px/1.5 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; color: #17202b;
          background: #ffffff; overflow-wrap: anywhere; }
   img { max-width: 100%; height: auto; }
   table { max-width: 100%; }
@@ -57,6 +58,8 @@ const FRAME_STYLE = `
 function HtmlBody({ html }: { html: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(200);
+  const { fontScale } = useDisplayPreferences();
+  const doc = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>${frameStyle(fontScale)}</style></head><body>${html}</body></html>`;
 
   useEffect(() => {
     const iframe = frame.current;
@@ -84,9 +87,8 @@ function HtmlBody({ html }: { html: string }) {
       iframe.removeEventListener("load", onLoad);
       observer?.disconnect();
     };
-  }, [html]);
+  }, [doc]);
 
-  const doc = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>${FRAME_STYLE}</style></head><body>${html}</body></html>`;
   return (
     <iframe
       ref={frame}
@@ -104,7 +106,7 @@ const URL_PATTERN = /(https?:\/\/[^\s<>"')\]]+)/g;
 function TextBody({ text }: { text: string }) {
   const parts = text.split(URL_PATTERN);
   return (
-    <div className="rounded-(--radius-panel) border border-line bg-surface px-6 py-5 font-sans text-[14px] leading-relaxed whitespace-pre-wrap text-text [overflow-wrap:anywhere]">
+    <div className="rounded-(--radius-panel) border border-line bg-surface px-6 py-5 font-sans text-mail whitespace-pre-wrap text-text [overflow-wrap:anywhere]">
       {parts.map((part, i) =>
         i % 2 === 1 ? (
           <a

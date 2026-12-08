@@ -177,7 +177,7 @@ export function ComposeDialog() {
           value={body}
           onChange={(e) => setBody(e.target.value)}
           aria-label="Nachricht"
-          className="min-h-0 flex-1 resize-none rounded-none border-0 bg-surface px-4 py-3 text-[14px] leading-relaxed shadow-none focus-visible:ring-0"
+          className="min-h-0 flex-1 resize-none rounded-none border-0 bg-surface px-4 py-3 text-mail! shadow-none focus-visible:ring-0"
         />
 
         {attachments.length > 0 && (

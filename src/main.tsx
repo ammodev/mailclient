@@ -11,8 +11,10 @@ import "@fontsource/chakra-petch/600.css";
 import "./index.css";
 import App from "./App";
 import { applyColorTheme, storedColorTheme } from "./lib/theme";
+import { applyDisplayPreferences } from "./lib/display";
 
 applyColorTheme(storedColorTheme());
+applyDisplayPreferences();
 
 // The webview's own context menu (reload, inspect) makes no sense in a desktop app.
 if (!import.meta.env.DEV) {

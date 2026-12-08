@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { api, errorText } from "@/lib/api";
 import { COLOR_THEMES, applyColorTheme, storedColorTheme, type ColorTheme } from "@/lib/theme";
+import { FONT_SCALES, UI_SCALES, percent, setFontScale, setUiScale, useDisplayPreferences } from "@/lib/display";
 import { checkForUpdates } from "@/lib/updater";
 import { openAccountDialog, refreshSettings, useMail } from "@/store/mail";
 import { confirmDeleteAccount } from "./dialogs/confirm";
@@ -263,6 +264,55 @@ function Updates() {
   );
 }
 
+function ScaleRow({ title, description, values, value, onChange }: { title: string; description: string; values: readonly number[]; value: number; onChange: (value: number) => void }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="flex flex-col gap-0.5">
+        <span className="text-label font-medium text-text">{title}</span>
+        <span className="text-meta text-text-muted">{description}</span>
+      </span>
+      <div className="inline-flex w-fit rounded-(--radius-control) border border-line bg-surface-sunken p-0.5">
+        {values.map((v) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => onChange(v)}
+            aria-pressed={value === v}
+            className={cn(
+              "flex h-7 items-center rounded-[3px] px-3 font-mono text-meta text-text-muted tabular-nums outline-none hover:text-text",
+              value === v && "bg-surface text-text shadow-sm",
+            )}
+          >
+            {percent(v)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Scaling() {
+  const { uiScale, fontScale } = useDisplayPreferences();
+  return (
+    <Section title="Größe" description="Gilt nur für dieses Gerät.">
+      <ScaleRow
+        title="GUI-Skalierung"
+        description="Vergrößert oder verkleinert die gesamte Oberfläche. Auch mit Strg + Plus, Strg + Minus und Strg + 0."
+        values={UI_SCALES}
+        value={uiScale}
+        onChange={setUiScale}
+      />
+      <ScaleRow
+        title="Schriftgröße"
+        description="Ändert nur die Textgröße in Listen, Menüs und im Nachrichteninhalt, das Layout bleibt gleich."
+        values={FONT_SCALES}
+        value={fontScale}
+        onChange={setFontScale}
+      />
+    </Section>
+  );
+}
+
 export function SettingsPage() {
   return (
     <div className="flex min-w-0 flex-1 flex-col bg-canvas">
@@ -270,6 +320,7 @@ export function SettingsPage() {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-3xl flex-col gap-4 px-6 py-6">
           <Appearance />
+          <Scaling />
           <Accounts />
           <GoogleClient />
           <Privacy />

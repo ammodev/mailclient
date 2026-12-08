@@ -238,20 +238,27 @@
   --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
   --font-brand: 'Chakra Petch', 'IBM Plex Sans', sans-serif;
 
-  --text-micro: 11px;
-  --text-micro--line-height: 14px;
-  --text-meta: 12px;
-  --text-meta--line-height: 16px;
-  --text-label: 13px;
-  --text-label--line-height: 18px;
-  --text-body: 13px;
-  --text-body--line-height: 18px;
-  --text-title: 15px;
-  --text-title--line-height: 20px;
-  --text-page: 18px;
-  --text-page--line-height: 24px;
-  --text-sm: 13px;
-  --text-sm--line-height: 18px;
+  /* Every text size scales with --font-scale (set on <html> from the font-size preference, see lib/display.ts). */
+  --text-micro: calc(11px * var(--font-scale, 1));
+  --text-micro--line-height: calc(14px * var(--font-scale, 1));
+  --text-meta: calc(12px * var(--font-scale, 1));
+  --text-meta--line-height: calc(16px * var(--font-scale, 1));
+  --text-label: calc(13px * var(--font-scale, 1));
+  --text-label--line-height: calc(18px * var(--font-scale, 1));
+  --text-body: calc(13px * var(--font-scale, 1));
+  --text-body--line-height: calc(18px * var(--font-scale, 1));
+  --text-title: calc(15px * var(--font-scale, 1));
+  --text-title--line-height: calc(20px * var(--font-scale, 1));
+  --text-page: calc(18px * var(--font-scale, 1));
+  --text-page--line-height: calc(24px * var(--font-scale, 1));
+  --text-mail: calc(14px * var(--font-scale, 1));
+  --text-mail--line-height: 1.625;
+  --text-xs: calc(12px * var(--font-scale, 1));
+  --text-xs--line-height: calc(16px * var(--font-scale, 1));
+  --text-sm: calc(13px * var(--font-scale, 1));
+  --text-sm--line-height: calc(18px * var(--font-scale, 1));
+  --text-base: calc(16px * var(--font-scale, 1));
+  --text-base--line-height: calc(24px * var(--font-scale, 1));
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
