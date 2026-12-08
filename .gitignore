@@ -28,3 +28,4 @@ src-tauri/target
 
 # Signing keys never belong in the repo
 *.key
+src-tauri/tauri.ci.conf.json

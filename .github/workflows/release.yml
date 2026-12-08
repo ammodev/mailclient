@@ -1,21 +1,43 @@
-# Builds the signed Windows installer and publishes it with the updater manifest (latest.json) as a GitHub release.
-# Trigger: push a tag like v0.2.0 (the version in tauri.conf.json, Cargo.toml and package.json must match).
+# Builds the signed Windows installer and publishes it with the updater manifest (latest.json) as a GitHub release,
+# automatically on every push to main (and by hand via "Run workflow").
+#
+# Version: major.minor come from tauri.conf.json, the patch number is the workflow run number, so every release is
+# newer than the last one and installed apps update themselves. Bump major/minor in tauri.conf.json when you like.
+#
 # Needs the repository secret TAURI_SIGNING_PRIVATE_KEY (content of ~/.tauri/surf-mail.key).
 name: release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - ".claude/**"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $base = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $parts = $base.Split('.')
+          $version = "$($parts[0]).$($parts[1]).${{ github.run_number }}"
+          '{ "version": "' + $version + '" }' | Set-Content src-tauri/tauri.ci.conf.json
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Building Surf Mail $version"
 
       - uses: pnpm/action-setup@v4
 
@@ -38,9 +60,13 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: Surf Mail ${{ github.ref_name }}
-          releaseBody: Neue Version von Surf Mail. Installierte Versionen aktualisieren sich über den eingebauten Updater.
+          args: --config ${{ github.workspace }}/src-tauri/tauri.ci.conf.json
+          tagName: v${{ steps.version.outputs.version }}
+          releaseName: Surf Mail v${{ steps.version.outputs.version }}
+          releaseBody: |
+            Automatischer Build von ${{ github.sha }}.
+            Installierte Versionen aktualisieren sich über den eingebauten Updater.
+          releaseCommitish: ${{ github.sha }}
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true

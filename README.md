@@ -39,8 +39,7 @@ Ergebnis: `src-tauri\target\release\bundle\nsis\Surf Mail_<version>_x64-setup.ex
 
 Der Updater fragt `https://github.com/ammodev/mailclient/releases/latest/download/latest.json` ab (Endpunkt in `src-tauri/tauri.conf.json`).
 
-1. Repository `ammodev/mailclient` anlegen und pushen.
-2. Secret `TAURI_SIGNING_PRIVATE_KEY` mit dem Inhalt von `%USERPROFILE%\.tauri\surf-mail.key` hinterlegen.
-3. Version in `package.json`, `src-tauri/Cargo.toml` und `src-tauri/tauri.conf.json` erhöhen, Tag `vX.Y.Z` pushen.
+1. Secret `TAURI_SIGNING_PRIVATE_KEY` mit dem Inhalt von `%USERPROFILE%\.tauri\surf-mail.key` hinterlegen.
+2. Nach `main` pushen. Das war's.
 
-Der Workflow `.github/workflows/release.yml` baut den Installer, signiert ihn und veröffentlicht das Release samt `latest.json`. Laufende Installationen melden das Update beim Start (oder über Einstellungen → Updates) und installieren es mit einem Klick.
+Der Workflow `.github/workflows/release.yml` läuft bei jedem Push auf `main` (reine Markdown-Änderungen ausgenommen) und auf Knopfdruck. Er baut den Installer, signiert ihn und veröffentlicht das Release samt `latest.json`. Die Version ist `<major>.<minor>.<Lauf-Nummer>`: Major und Minor stammen aus `src-tauri/tauri.conf.json`, die Patch-Nummer zählt automatisch hoch. Laufende Installationen melden das Update beim Start (oder über Einstellungen → Updates) und installieren es mit einem Klick.
